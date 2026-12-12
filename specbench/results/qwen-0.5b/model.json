@@ -1,0 +1,8 @@
+{
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "torch": "2.7.1+cpu",
+  "transformers": "4.53.3",
+  "max_new_tokens": 192,
+  "do_sample": false
+}

@@ -1,9 +1,7 @@
 from pathlib import Path
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi import Request
-from pydantic import ValidationError
 
 from .schemas import ProductInput
 from .service import generate_card, ConfigurationError, GenerationError
@@ -28,35 +26,26 @@ def health():
     return {"status": "ok"}
 
 
-@app.post("/api/generate")
-def generate(payload: dict, request: Request):
+def generate_product(product: ProductInput):
     try:
-        product = ProductInput.model_validate(payload)
-        result = generate_card(product)
-        accept = request.headers.get("accept", "")
-        if "text/markdown" in accept:
-            return PlainTextResponse(to_markdown(result.model_dump()))
-        return JSONResponse(result.model_dump())
-    except ValidationError as exc:
-        raise HTTPException(status_code=422, detail=exc.errors(include_url=False)) from exc
+        return generate_card(product)
     except ConfigurationError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except GenerationError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.post("/api/generate")
+def generate(product: ProductInput, request: Request):
+    data = generate_product(product).model_dump()
+    if "text/markdown" in request.headers.get("accept", ""):
+        return PlainTextResponse(to_markdown(data))
+    return JSONResponse(data)
 
 
 @app.post("/api/generate/markdown", response_class=PlainTextResponse)
-def generate_markdown(payload: dict):
-    try:
-        product = ProductInput.model_validate(payload)
-        result = generate_card(product)
-        return to_markdown(result.model_dump())
-    except ValidationError as exc:
-        raise HTTPException(status_code=422, detail=exc.errors(include_url=False)) from exc
-    except ConfigurationError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except GenerationError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+def generate_markdown(product: ProductInput):
+    return to_markdown(generate_product(product).model_dump())
 
 
 def to_markdown(data: dict) -> str:
