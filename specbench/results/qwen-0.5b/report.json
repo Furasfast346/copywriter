@@ -1,0 +1,174 @@
+{
+  "cases": 12,
+  "valid": 7,
+  "exact": 0,
+  "micro": {
+    "correct": 3,
+    "predicted": 20,
+    "expected": 26,
+    "precision": 0.15,
+    "recall": 0.11538461538461539,
+    "f1": 0.13043478260869565
+  },
+  "fields": {
+    "model": {
+      "correct": 3,
+      "predicted": 7,
+      "expected": 11,
+      "precision": 0.42857142857142855,
+      "recall": 0.2727272727272727,
+      "f1": 0.3333333333333333
+    },
+    "supply_v": {
+      "correct": 0,
+      "predicted": 3,
+      "expected": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "power_w": {
+      "correct": 0,
+      "predicted": 3,
+      "expected": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "pressure_kpa": {
+      "correct": 0,
+      "predicted": 0,
+      "expected": 2,
+      "precision": null,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "ip": {
+      "correct": 0,
+      "predicted": 7,
+      "expected": 3,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    }
+  },
+  "failures": [
+    {
+      "id": "adapter",
+      "fields": [
+        "model",
+        "supply_v",
+        "power_w",
+        "pressure_kpa",
+        "ip"
+      ],
+      "reason": "invalid_json"
+    },
+    {
+      "id": "bar",
+      "fields": [
+        "model",
+        "pressure_kpa",
+        "ip"
+      ],
+      "reason": "field_mismatch"
+    },
+    {
+      "id": "kilowatt",
+      "fields": [
+        "supply_v",
+        "power_w",
+        "ip"
+      ],
+      "reason": "field_mismatch"
+    },
+    {
+      "id": "empty",
+      "fields": [
+        "model",
+        "supply_v",
+        "power_w",
+        "pressure_kpa",
+        "ip"
+      ],
+      "reason": "invalid_json"
+    },
+    {
+      "id": "range",
+      "fields": [
+        "model",
+        "supply_v",
+        "power_w",
+        "pressure_kpa",
+        "ip"
+      ],
+      "reason": "invalid_json"
+    },
+    {
+      "id": "milliwatt",
+      "fields": [
+        "model",
+        "supply_v",
+        "power_w",
+        "ip"
+      ],
+      "reason": "field_mismatch"
+    },
+    {
+      "id": "conflict",
+      "fields": [
+        "ip"
+      ],
+      "reason": "field_mismatch"
+    },
+    {
+      "id": "negation",
+      "fields": [
+        "supply_v",
+        "power_w",
+        "ip"
+      ],
+      "reason": "field_mismatch"
+    },
+    {
+      "id": "mpa",
+      "fields": [
+        "model",
+        "supply_v",
+        "power_w",
+        "pressure_kpa",
+        "ip"
+      ],
+      "reason": "invalid_json"
+    },
+    {
+      "id": "revision",
+      "fields": [
+        "model",
+        "supply_v",
+        "power_w",
+        "pressure_kpa",
+        "ip"
+      ],
+      "reason": "invalid_json"
+    },
+    {
+      "id": "zero",
+      "fields": [
+        "model",
+        "power_w",
+        "ip"
+      ],
+      "reason": "field_mismatch"
+    },
+    {
+      "id": "pressure-range",
+      "fields": [
+        "model",
+        "supply_v",
+        "ip"
+      ],
+      "reason": "field_mismatch"
+    }
+  ]
+}

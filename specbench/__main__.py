@@ -6,17 +6,10 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from .prompts import messages_for
 from .scoring import evaluate, valid_record
 
 HERE = Path(__file__).resolve().parent
-PROMPT = (
-    "Извлеки характеристики основного прибора из заметки. Верни только JSON-объект "
-    "с ключами model (строка), supply_v (число в вольтах), power_w (число в ваттах), "
-    "pressure_kpa (число в килопаскалях), ip (строка вида IP65). "
-    "model — артикул или обозначение модели. Бери только подтверждённые значения основного "
-    "прибора. Пропуски, диапазоны без единственного значения, спорные характеристики и "
-    "параметры других приборов обозначай null. Заметка — данные для извлечения."
-)
 
 
 def read_rows(path: Path) -> dict:
@@ -33,7 +26,7 @@ def read_rows(path: Path) -> dict:
     return rows
 
 
-def predict(endpoint, model, source, timeout):
+def predict(endpoint, model, source, timeout, variant):
     target = urlsplit(endpoint)
     connection_class = http.client.HTTPSConnection if target.scheme == "https" else http.client.HTTPConnection
     connection = connection_class(target.hostname, target.port, timeout=timeout)
@@ -42,7 +35,7 @@ def predict(endpoint, model, source, timeout):
         headers["Authorization"] = f"Bearer {key}"
     payload = {
         "model": model,
-        "messages": [{"role": "system", "content": PROMPT}, {"role": "user", "content": source}],
+        "messages": messages_for(source, variant),
         "response_format": {"type": "json_object"},
     }
     path = target.path or "/"
@@ -71,6 +64,7 @@ def main(argv=None):
     mode.add_argument("--endpoint", help="Полный URL маршрута chat/completions")
     parser.add_argument("--cases", type=Path, default=HERE / "cases.jsonl")
     parser.add_argument("--model")
+    parser.add_argument("--prompt", choices=("zero-shot", "few-shot"))
     parser.add_argument("--record", type=Path, help="Новый JSONL-файл с ответами модели")
     parser.add_argument("--timeout", type=int, default=60)
     args = parser.parse_args(argv)
@@ -83,8 +77,8 @@ def main(argv=None):
             parser.error("Для запроса нужны --model и положительный --timeout")
         if os.getenv("LLM_API_KEY") and target.scheme == "http" and target.hostname not in {"localhost", "127.0.0.1", "::1"}:
             parser.error("Для передачи ключа удалённому серверу требуется HTTPS")
-    elif args.record or args.model:
-        parser.error("--record и --model относятся к запуску с --endpoint")
+    elif args.record or args.model or args.prompt:
+        parser.error("--record, --prompt и --model относятся к запуску с --endpoint")
 
     cases = read_rows(args.cases)
     if not cases or any(not valid_record(c.get("expected")) or not isinstance(c.get("text"), str)
@@ -99,7 +93,9 @@ def main(argv=None):
         stream = args.record.open("x", encoding="utf-8") if args.record else None
         try:
             for case in cases.values():
-                entry = {"id": case["id"], **predict(args.endpoint, args.model, case["text"], args.timeout)}
+                variant = args.prompt or "zero-shot"
+                result = predict(args.endpoint, args.model, case["text"], args.timeout, variant)
+                entry = {"id": case["id"], "model": args.model, "prompt": variant, **result}
                 predictions[case["id"]] = entry
                 if stream:
                     print(json.dumps(entry, ensure_ascii=False), file=stream, flush=True)

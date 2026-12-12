@@ -4,7 +4,8 @@ import argparse
 import json
 from pathlib import Path
 
-from .__main__ import HERE, PROMPT, read_rows
+from .__main__ import HERE, read_rows
+from .prompts import messages_for
 from .scoring import evaluate
 
 
@@ -16,7 +17,8 @@ def main():
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True, help="Новый каталог результатов")
-    parser.add_argument("--revision", default="main")
+    parser.add_argument("--revision", default="7ae557604adf67be50417f59c2c2f167def9a775")
+    parser.add_argument("--prompt", choices=("zero-shot", "few-shot"), default="zero-shot")
     args = parser.parse_args()
     model_id = "Qwen/Qwen2.5-0.5B-Instruct"
     revision = model_info(model_id, revision=args.revision).sha
@@ -26,12 +28,12 @@ def main():
     cases = read_rows(HERE / "cases.jsonl")
     args.output.mkdir(parents=True, exist_ok=False)
     metadata = {"model": model_id, "revision": revision, "torch": str(torch.__version__),
-                "transformers": transformers.__version__, "max_new_tokens": 192, "do_sample": False}
+                "transformers": transformers.__version__, "max_new_tokens": 192, "do_sample": False, "prompt": args.prompt}
     (args.output / "model.json").write_text(json.dumps(metadata, indent=2) + "\n")
     predictions = {}
     with (args.output / "predictions.jsonl").open("w", encoding="utf-8") as stream, torch.inference_mode():
         for case in cases.values():
-            messages = [{"role": "system", "content": PROMPT}, {"role": "user", "content": case["text"]}]
+            messages = messages_for(case["text"], args.prompt)
             tokens = tokenizer.apply_chat_template(messages, add_generation_prompt=True,
                                                    tokenize=True, return_tensors="pt")
             output = model.generate(tokens, attention_mask=torch.ones_like(tokens),
