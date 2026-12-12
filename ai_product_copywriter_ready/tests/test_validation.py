@@ -223,3 +223,8 @@ def test_generation_fails_if_description_is_still_too_short_after_repair():
     with pytest.raises(GenerationError, match="800–1200 символов"):
         _generate_with_one_repair(product, fake_request)
     assert len(calls) == 2
+
+
+def test_number_audit_does_not_accept_substrings():
+    assert find_unverified_numbers("Питание 20 В", "Питание 220 В")
+    assert find_unverified_numbers("Давление 1,5 МПа", "Давление 11,5 МПа")

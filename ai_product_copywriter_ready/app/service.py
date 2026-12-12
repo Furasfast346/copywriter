@@ -155,13 +155,13 @@ def generate_card(product: ProductInput) -> GeneratedCard:
                 f"Модель Gemini «{model}» не найдена или недоступна этому проекту. "
                 "Проверьте значение GEMINI_MODEL и доступность модели в AI Studio."
             ) from exc
-        raise GenerationError(f"Ошибка Gemini API: {message}") from exc
+        raise GenerationError("Gemini API вернул ошибку.") from exc
     except (TimeoutError, OSError) as exc:
         raise GenerationError(
             "Не удалось дождаться ответа Gemini API. Проверьте соединение и повторите."
         ) from exc
     except Exception as exc:
-        raise GenerationError(f"Не удалось сформировать карточку: {exc}") from exc
+        raise GenerationError("Не удалось сформировать карточку.") from exc
     finally:
         if client is not None:
             try:
