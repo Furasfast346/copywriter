@@ -38,20 +38,16 @@ def find_unverified_numbers(text: str, source: str) -> list[str]:
     Это только эвристика: она не понимает смысл значений и диапазонов,
     поэтому каждое совпадение должно проверяться редактором.
     """
-    source_normalized = _normalize_number(source)
+    source_numbers = {
+        _normalize_number(match.group(0)) for match in NUMBER_ONLY.finditer(source)
+    }
     suspicious: list[str] = []
 
     for match in NUMBER_WITH_UNIT.finditer(text):
         token = match.group(0).strip()
-        token_normalized = _normalize_number(token)
-        if token_normalized in source_normalized:
-            continue
-
         number_match = NUMBER_ONLY.search(token)
         number = _normalize_number(number_match.group(0)) if number_match else ""
-        if number and number in source_normalized:
-            continue
-        if token and token not in suspicious:
+        if number and number not in source_numbers and token not in suspicious:
             suspicious.append(token)
 
     return suspicious
