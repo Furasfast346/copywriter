@@ -1,0 +1,12 @@
+{"id":"adapter","text":"Для стенда взяли привод КД-4. Паспорт привода: 24 В, 60 Вт. Блок питания на 220 В продаётся отдельно.","expected":{"model":"КД-4","supply_v":24,"power_w":60,"pressure_kpa":null,"ip":null}}
+{"id":"bar","text":"Манометр МП-16, верхний предел 1,6 бар. Питание не требуется. Степень защиты не указана.","expected":{"model":"МП-16","supply_v":null,"power_w":null,"pressure_kpa":160,"ip":null}}
+{"id":"kilowatt","text":"На шильдике насоса НП-2 написано 0,75 кВт, питание 230 В, исполнение IP54.","expected":{"model":"НП-2","supply_v":230,"power_w":750,"pressure_kpa":null,"ip":"IP54"}}
+{"id":"empty","text":"В заявке только «датчик для замены». Паспорт и фотографию шильдика обещали позже.","expected":{"model":null,"supply_v":null,"power_w":null,"pressure_kpa":null,"ip":null}}
+{"id":"range","text":"Преобразователь ПТ-7. В паспорте рабочее питание 12–24 В. Корпус IP65.","expected":{"model":"ПТ-7","supply_v":null,"power_w":null,"pressure_kpa":null,"ip":"IP65"}}
+{"id":"milliwatt","text":"Логгер ЛТ-3 питается от 5000 мВ. В дежурном режиме потребляет 250 мВт.","expected":{"model":"ЛТ-3","supply_v":5,"power_w":0.25,"pressure_kpa":null,"ip":null}}
+{"id":"conflict","text":"Модель ДА-9. На двух фотографиях одного прибора разные маркировки: 12 В и 24 В. Какая относится к отгрузке, пока неизвестно.","expected":{"model":"ДА-9","supply_v":null,"power_w":null,"pressure_kpa":null,"ip":null}}
+{"id":"negation","text":"У счётчика ВД-1 корпус IP44. Раньше в карточке значилось IP67, поставщик это опроверг.","expected":{"model":"ВД-1","supply_v":null,"power_w":null,"pressure_kpa":null,"ip":"IP44"}}
+{"id":"mpa","text":"Для реле РД-8 давление срабатывания 0,25 МПа. Питание катушки 24 В.","expected":{"model":"РД-8","supply_v":24,"power_w":null,"pressure_kpa":250,"ip":null}}
+{"id":"revision","text":"Основной прибор — термостат ТК-2, мощность 8 Вт. У старой модификации ТК-1 была мощность 10 Вт.","expected":{"model":"ТК-2","supply_v":null,"power_w":8,"pressure_kpa":null,"ip":null}}
+{"id":"zero","text":"Механический индикатор ИМ-1. В строке потребляемая электрическая мощность производитель явно указал 0 Вт.","expected":{"model":"ИМ-1","supply_v":null,"power_w":0,"pressure_kpa":null,"ip":null}}
+{"id":"pressure-range","text":"У датчика ДД-5 указан только диапазон 20–80 кПа. Паспортное питание 12 В.","expected":{"model":"ДД-5","supply_v":12,"power_w":null,"pressure_kpa":null,"ip":null}}

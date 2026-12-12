@@ -54,7 +54,7 @@ Swagger: http://127.0.0.1:8000/docs
 }
 ```
 
-Для Markdown предусмотрен `POST /api/generate/markdown`. Примеры данных находятся в `examples/`.
+Для Markdown предусмотрен `POST /api/generate/markdown`.
 
 ## Промпты и принятые решения
 
