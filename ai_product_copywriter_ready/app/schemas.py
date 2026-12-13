@@ -99,3 +99,14 @@ class BatchResult(BaseModel):
     items: list[BatchItem]
     succeeded: int
     failed: int
+
+
+class AuditInput(BaseModel):
+    product: ProductInput
+    draft: CardDraft
+
+
+class AuditResult(BaseModel):
+    passed: bool
+    warnings: list[str]
+    normalized: GeneratedCard
