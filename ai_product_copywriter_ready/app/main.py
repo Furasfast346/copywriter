@@ -3,9 +3,9 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi import Request
-from pydantic import ValidationError
 
-from .schemas import BatchInput, BatchItem, BatchResult, ProductInput
+from .schemas import AuditInput, AuditResult, BatchInput, BatchItem, BatchResult, ProductInput
+from .validation import validate_draft, build_result
 from .service import generate_card, ConfigurationError, GenerationError
 
 app = FastAPI(
@@ -29,16 +29,13 @@ def health():
 
 
 @app.post("/api/generate")
-def generate(payload: dict, request: Request):
+def generate(product: ProductInput, request: Request):
     try:
-        product = ProductInput.model_validate(payload)
         result = generate_card(product)
         accept = request.headers.get("accept", "")
         if "text/markdown" in accept:
             return PlainTextResponse(to_markdown(result.model_dump()))
         return JSONResponse(result.model_dump())
-    except ValidationError as exc:
-        raise HTTPException(status_code=422, detail=exc.errors(include_url=False)) from exc
     except ConfigurationError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except GenerationError as exc:
@@ -46,13 +43,10 @@ def generate(payload: dict, request: Request):
 
 
 @app.post("/api/generate/markdown", response_class=PlainTextResponse)
-def generate_markdown(payload: dict):
+def generate_markdown(product: ProductInput):
     try:
-        product = ProductInput.model_validate(payload)
         result = generate_card(product)
         return to_markdown(result.model_dump())
-    except ValidationError as exc:
-        raise HTTPException(status_code=422, detail=exc.errors(include_url=False)) from exc
     except ConfigurationError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except GenerationError as exc:
@@ -100,3 +94,11 @@ def generate_batch(payload: BatchInput):
             items.append(BatchItem(index=index, product_name=product.name, card=card))
     succeeded = sum(item.card is not None for item in items)
     return BatchResult(items=items, succeeded=succeeded, failed=len(items) - succeeded)
+
+
+@app.post("/api/audit", response_model=AuditResult)
+def audit(payload: AuditInput):
+    """Validate an existing draft without calling an LLM."""
+    warnings = validate_draft(payload.draft, payload.product)
+    return AuditResult(passed=not warnings, warnings=warnings,
+                       normalized=build_result(payload.product, payload.draft))
