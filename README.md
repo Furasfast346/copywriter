@@ -1,10 +1,58 @@
 # Product Copywriter
 
-FastAPI-сервис для подготовки черновиков товарных карточек на русском языке. Принимает описание прибора и его характеристики, возвращает структурированный текст через Gemini.
+[![CI](https://github.com/Furasfast346/copywriter/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Furasfast346/copywriter/actions/workflows/ci.yml)
 
-Характеристики берутся из исходных данных, а не генерируются моделью. После генерации проверяются формат, длина, повторяющиеся запросы и новые числовые значения. Если черновик не проходит проверки, сервис делает не более одной корректирующей попытки.
+An LLM-assisted editor for Russian-language B2B product descriptions. The model drafts copy; the service validates the output and builds the specification table from the original input.
 
-## Запуск
+**Python · FastAPI · Gemini · Pydantic · Docker**
+
+## Try it
+
+```bash
+docker compose up --build
+```
+
+Open [the editor](http://localhost:8000) or [Swagger](http://localhost:8000/docs). Draft auditing works without a model key. To enable generation, set `GEMINI_API_KEY` and optionally `GEMINI_MODEL` in the environment before starting Compose.
+
+## Generation pipeline
+
+```mermaid
+flowchart LR
+    P[Product input] --> M[Gemini draft]
+    M --> V[Validation]
+    V -->|Warnings| R[One repair attempt]
+    R --> N[Normalize result]
+    V -->|No warnings| N
+    P --> S[Original specifications]
+    S --> N
+    N --> H[Editor review]
+```
+
+- Structured product descriptions and search phrases.
+- Checks for length, duplicate queries and unsupported numerical values.
+- At most one model repair attempt per product.
+- Batch generation for 1–10 products with individual failure results.
+- Model-free validation of an existing draft.
+
+## API
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | /api/generate | Generate a product card |
+| POST | /api/generate/markdown | Export a draft as Markdown |
+| POST | /api/generate/batch | Generate a small catalog |
+| POST | /api/audit | Validate an existing draft |
+| GET | /health | Health check |
+
+Example batch request:
+
+```json
+{"products": [{"name": "Манометр"}, {"name": "Термометр"}]}
+```
+
+For offline auditing, send `product` and `draft` using the schemas in Swagger. The response includes warnings and a normalized card; `passed` means the initial checks produced no warnings.
+
+## Development
 
 ```bash
 cd ai_product_copywriter_ready
@@ -12,45 +60,20 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-# Укажите GEMINI_API_KEY в .env
 python run.py
 ```
-
-Интерфейс: http://127.0.0.1:8000 · Swagger: http://127.0.0.1:8000/docs
 
 ```bash
 python -m pytest -q
 python -m app.evaluate
-# Реальная оценка с Gemini (расходует квоту API):
+# Optional live evaluation (uses Gemini quota)
 python -m app.evaluate --live
 ```
 
-Оценка по умолчанию проверяет локальные валидаторы на фиксированных примерах, а не качество конкретной модели. Live-режим отдельно показывает долю ответов без предупреждений, ошибки и время генерации.
+CI runs regression tests, offline evaluation and a container smoke test. The optional live evaluation measures generation time, errors and warnings.
 
-[Документация API и архитектуры](ai_product_copywriter_ready/README.md)
+## Trade-offs
 
-Числовая проверка эвристическая: она не доказывает достоверность утверждений или соответствие единиц измерения. Итог требует редакторского ревью.
+Numerical checks are heuristic: they cannot establish factual accuracy or correct units. Every draft needs editorial review. Batch calls are sequential and repeat requests consume additional quota.
 
-
-## Пакетная генерация
-
-`POST /api/generate/batch` принимает от 1 до 10 товаров:
-
-```json
-{"products": [{"name": "Манометр"}, {"name": "Термометр"}]}
-```
-
-Ответ содержит `items` в исходном порядке, `succeeded` и `failed`. У каждой позиции есть индекс, название и карточка либо ошибка. Некорректный вход отклоняется целиком (422), ошибка генерации одной карточки не мешает остальным. Ошибка конфигурации возвращает 503.
-
-Запросы к модели выполняются последовательно: не более двух на товар, включая корректирующую попытку. Это синхронный API для небольших каталогов, не фоновая очередь; повтор всего запроса повторно расходует квоту.
-
-
-## Проверка чужого черновика без LLM
-
-`POST /api/audit` принимает `product` и `draft` (схемы доступны в Swagger). Возвращает исходные предупреждения, флаг прохождения проверок и нормализованную карточку. API не обращается к Gemini и не расходует квоту. `passed` означает отсутствие предупреждений до постобработки, а не доказанную фактическую точность.
-
-```bash
-docker compose up --build
-```
-
-Контейнер слушает localhost:8000. Для генерации передай `GEMINI_API_KEY` и `GEMINI_MODEL` через окружение; аудит и health-check работают без ключа. CI собирает образ и вызывает локальный audit API.
+[Подробная документация на русском](ai_product_copywriter_ready/README.md)
