@@ -82,3 +82,20 @@ class GeneratedCard(BaseModel):
     content_notes: list[str]
     validation_warnings: list[str] = Field(default_factory=list)
     review_required: bool = True
+
+
+class BatchInput(BaseModel):
+    products: list[ProductInput] = Field(min_length=1, max_length=10)
+
+
+class BatchItem(BaseModel):
+    index: int
+    product_name: str
+    card: GeneratedCard | None = None
+    error: str | None = None
+
+
+class BatchResult(BaseModel):
+    items: list[BatchItem]
+    succeeded: int
+    failed: int

@@ -5,7 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi import Request
 from pydantic import ValidationError
 
-from .schemas import ProductInput
+from .schemas import BatchInput, BatchItem, BatchResult, ProductInput
 from .service import generate_card, ConfigurationError, GenerationError
 
 app = FastAPI(
@@ -82,3 +82,21 @@ def to_markdown(data: dict) -> str:
     lines.extend(f"- {item}" for item in data["validation_warnings"] or ["Предупреждений нет"])
     lines += ["", "> Черновик требует проверки контент-менеджером перед публикацией."]
     return "\n".join(lines)
+
+
+@app.post("/api/generate/batch", response_model=BatchResult)
+def generate_batch(payload: BatchInput):
+    """Generate a small catalog in order, preserving failures per product."""
+    items = []
+    for index, product in enumerate(payload.products):
+        try:
+            card = generate_card(product)
+        except ConfigurationError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except GenerationError:
+            items.append(BatchItem(index=index, product_name=product.name,
+                                   error="Не удалось сформировать карточку"))
+        else:
+            items.append(BatchItem(index=index, product_name=product.name, card=card))
+    succeeded = sum(item.card is not None for item in items)
+    return BatchResult(items=items, succeeded=succeeded, failed=len(items) - succeeded)
